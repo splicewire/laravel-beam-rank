@@ -5,8 +5,10 @@ namespace Splicewire\Beam\Rank;
 use Rushing\PermissionCascade\Support\CascadePolicyRegistrar;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Splicewire\Beam\Config\ConfigSectionRegistry;
 use Splicewire\Beam\Doctor\BeamDoctorManifest;
 use Splicewire\Beam\Install\BeamInstallManifest;
+use Splicewire\Beam\Rank\Config\BeamRankSection;
 use Splicewire\Beam\Rank\Models\Rank;
 use Splicewire\Beam\Rank\Models\RankTree;
 
@@ -41,6 +43,20 @@ class BeamRankServiceProvider extends PackageServiceProvider
                 'shared/create_rank_trees_table',
                 'shared/create_ranks_table',
             ]);
+    }
+
+    public function packageRegistered(): void
+    {
+        // Declare the `beam.rank` Config Section (ADR-0245) into the registry when beam-core resolves
+        // it, naming this package as owner and pointing at the shipped config file. callAfterResolving
+        // keeps the package bootable in a host that predates the registry (the manifest precedent).
+        $this->callAfterResolving(ConfigSectionRegistry::class, function (ConfigSectionRegistry $sections): void {
+            $sections->section(
+                BeamRankSection::class,
+                owner: 'splicewire/laravel-beam-rank',
+                packageFile: dirname(__DIR__).'/config/beam/rank.php',
+            );
+        });
     }
 
     public function packageBooted(): void
