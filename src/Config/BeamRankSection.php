@@ -18,7 +18,7 @@ use Splicewire\Beam\Config\ConfigSection;
  * log_activity gates additionally record their env vars. Nested groups (models, resources, scales,
  * log_activity) are declared as their own config objects.
  */
-#[ConfigRoot(root: 'beam.rank', title: 'Beam rank')]
+#[ConfigRoot(root: 'beam.rank', title: 'Beam rank', description: 'How likes, follows, blocks and scored ranks work here: the models that store them, where their routes mount, the default score range, and which of them are written to the activity log.')]
 class BeamRankSection extends ConfigSection
 {
     public function __construct(
