@@ -15,8 +15,6 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionServiceProvider;
 use Splicewire\Beam\Facades\Beam;
 use Splicewire\Beam\Rank\BeamRankServiceProvider;
-use Splicewire\Beam\Rank\Models\Rank;
-use Splicewire\Beam\Rank\Models\RankTree;
 use Splicewire\Beam\Rank\Tests\Fixtures\Song;
 use Splicewire\Beam\Rank\Tests\Fixtures\User;
 
@@ -26,11 +24,13 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
+        // Fixture and third-party models only. `rank` / `rank_tree` are registered by
+        // BeamRankServiceProvider, the package that owns them; aliasing them here as well would let
+        // the harness stand in for the provider and hide a missing alias (MorphAliasTest).
+        // enforceMorphMap MERGES, so the provider's aliases stay in the strict map.
         Relation::enforceMorphMap([
             'user' => User::class,
             'song' => Song::class,
-            'rank-tree' => RankTree::class,
-            'rank' => Rank::class,
             'role' => Role::class,
         ]);
 

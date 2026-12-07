@@ -2,6 +2,7 @@
 
 namespace Splicewire\Beam\Rank;
 
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Rushing\PermissionCascade\Support\CascadePolicyRegistrar;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -66,6 +67,8 @@ class BeamRankServiceProvider extends PackageServiceProvider
         CascadePolicyRegistrar::register(RankTree::class);
         CascadePolicyRegistrar::register(Rank::class);
 
+        $this->bootMorphMap();
+
         // DECLARE the rank-trees/ranks particle surface — registration only, never mounting. Guarded
         // internally on the beam particle infra, so this is a no-op in a headless env or the standalone
         // package test.
@@ -99,5 +102,26 @@ class BeamRankServiceProvider extends PackageServiceProvider
                 self::class,
             );
         }
+    }
+
+    /**
+     * This package's own morph aliases: the wire identifiers stored when a rank model is the
+     * polymorphic side of a row (an activity-log `subject_type`, say), and the permission-token
+     * prefixes (ADR-0118: the alias IS the prefix, so an unaliased model leaks its FQCN into the
+     * token). Both models have their policy bound above, so both need one.
+     *
+     * The package that OWNS the model owns its alias; a host should only have to declare aliases
+     * for its own models. Registered ADDITIVELY (`Relation::morphMap`), NEVER `enforceMorphMap`:
+     * a beam-composing host has many models on class-string morphs, and toggling global strict
+     * mode rejects every one of them (`ClassMorphViolationException`). Same pattern as
+     * `BeamTaxonomyServiceProvider::bootMorphMap()`: additive registration is idempotent, and a
+     * host booting later keeps last-writer override authority.
+     */
+    protected function bootMorphMap(): void
+    {
+        Relation::morphMap([
+            'rank' => Rank::class,
+            'rank_tree' => RankTree::class,
+        ]);
     }
 }

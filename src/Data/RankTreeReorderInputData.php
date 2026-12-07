@@ -2,6 +2,7 @@
 
 namespace Splicewire\Beam\Rank\Data;
 
+use Schemastud\DataSchemas\Attributes\Description;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Data\BeamData;
 
@@ -25,6 +26,7 @@ class RankTreeReorderInputData extends BeamData
      * @param  list<string>  $ids
      */
     public function __construct(
+        #[Description('The ids of this tree\'s ranks, in their new order. Each rank takes its index in the list as its position, so the first id is position 0. Ids that are not in this tree are ignored, ranks left out keep their current position, and an empty list changes nothing.')]
         public array $ids = [],
     ) {}
 }

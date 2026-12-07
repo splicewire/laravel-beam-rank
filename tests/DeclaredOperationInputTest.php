@@ -1,5 +1,6 @@
 <?php
 
+use Schemastud\DataSchemas\Attributes\Description;
 use Splicewire\Beam\Particle\Attributes\ParticleOp;
 
 /**
@@ -35,6 +36,38 @@ it('declares an explicit `input:` on every particle operation it ships', functio
     }
 
     expect($undeclared)->toBe([], 'Undeclared `input:` on: '.implode(', ', $undeclared));
+});
+
+/**
+ * **Every property of every declared `input:` carries a non-empty `#[Description]`.**
+ *
+ * A host publishes these descriptions to its API reference, and its own coverage guard
+ * (splicewire-app's `ParticleOperationInputCoverageTest`) refuses an input property without one.
+ * That guard only sees this package once a host installs it, so the check lives here too, next
+ * to the declarations. Same static scope as the test above: this package's own ops only.
+ */
+it('describes every property of every declared particle operation input', function () {
+    $undescribed = [];
+
+    foreach (opClassesInThisPackage() as $class) {
+        foreach ((new ReflectionClass($class))->getAttributes(ParticleOp::class) as $attribute) {
+            $input = $attribute->newInstance()->input;
+
+            if (! is_string($input)) {
+                continue;
+            }
+
+            foreach ((new ReflectionClass($input))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+                $description = $property->getAttributes(Description::class)[0] ?? null;
+
+                if ($description === null || trim($description->newInstance()->value) === '') {
+                    $undescribed[] = $input.'::$'.$property->getName();
+                }
+            }
+        }
+    }
+
+    expect($undescribed)->toBe([], 'Undescribed operation input properties: '.implode(', ', $undescribed));
 });
 
 /**
