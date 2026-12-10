@@ -4,6 +4,7 @@ namespace Splicewire\Beam\Rank\Data;
 
 use Illuminate\Database\Eloquent\Builder;
 use Rushing\DataFilters\Attributes\Sortable;
+use Schemastud\DataSchemas\Attributes\Title;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Authorization\RowAuthorization;
 use Splicewire\Beam\Data\BeamData;
@@ -20,6 +21,7 @@ use Splicewire\Beam\Rank\Ranks;
  */
 #[ParticleResource(key: 'rank-trees', backing: RankTree::class, input: RankTreeInputData::class, showable: false)]
 #[TypeScript]
+#[Title('Rank tree')]
 class RankTreeData extends BeamData
 {
     public function __construct(

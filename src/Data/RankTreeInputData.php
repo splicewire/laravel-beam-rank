@@ -3,6 +3,7 @@
 namespace Splicewire\Beam\Rank\Data;
 
 use Spatie\LaravelData\Optional;
+use Schemastud\DataSchemas\Attributes\Title;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Data\BeamData;
 use Splicewire\Beam\Http\Particle\ParticleController;
@@ -38,6 +39,7 @@ use Splicewire\Beam\Write\Contracts\MapsToModelAttributes;
  *     advertise a capability the write pipeline immediately undoes. On create a null still means
  *     "root me", exactly as before.
  */
+#[Title('Rank tree input')]
 #[TypeScript]
 class RankTreeInputData extends BeamData implements MapsToModelAttributes
 {

@@ -12,6 +12,7 @@ use Splicewire\Beam\Rank\Data\RankData;
 use Splicewire\Beam\Rank\Data\RankTreeData;
 use Splicewire\Beam\Rank\Data\RankTreeInputData;
 use Splicewire\Beam\Rank\Data\RankTreeReorderData;
+use Splicewire\Beam\Rank\Data\RankTreeReorderInputData;
 use Splicewire\Beam\Rank\Models\Rank;
 use Splicewire\Beam\Rank\Models\RankTree;
 use Splicewire\Beam\Rank\Ops\ReorderRanks;
@@ -21,12 +22,28 @@ use Splicewire\Beam\Rank\RankType;
 use Splicewire\Beam\Rank\Resources;
 use Splicewire\Beam\Rank\Tests\Fixtures\Song;
 use Splicewire\Beam\Rank\Tests\Fixtures\User;
+use Schemastud\DataSchemas\Attributes\Title;
 
 beforeEach(function () {
     $this->ranks = app(Ranks::class);
     $this->owner = User::create(['name' => 'Owner', 'email' => 'owner@example.test']);
     $this->other = User::create(['name' => 'Other', 'email' => 'other@example.test']);
     $this->song = Song::create(['title' => 'A Song']);
+});
+
+it('declares human titles on every reachable Rank data class', function () {
+    foreach ([
+        RankData::class => 'Rank',
+        RankTreeData::class => 'Rank tree',
+        RankTreeInputData::class => 'Rank tree input',
+        RankTreeReorderData::class => 'Rank tree reorder',
+        RankTreeReorderInputData::class => 'Rank tree reorder input',
+    ] as $class => $title) {
+        $attributes = (new ReflectionClass($class))->getAttributes(Title::class);
+
+        expect($attributes)->toHaveCount(1)
+            ->and($attributes[0]->newInstance()->value)->toBe($title);
+    }
 });
 
 // ── trees ──────────────────────────────────────────────────────────────────────────────
