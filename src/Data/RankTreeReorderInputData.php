@@ -3,6 +3,7 @@
 namespace Splicewire\Beam\Rank\Data;
 
 use Schemastud\DataSchemas\Attributes\Description;
+use Schemastud\DataSchemas\Attributes\Title;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Data\BeamData;
 
@@ -19,6 +20,7 @@ use Splicewire\Beam\Data\BeamData;
  *
  * @property list<string> $ids
  */
+#[Title('Rank tree reorder input')]
 #[TypeScript]
 class RankTreeReorderInputData extends BeamData
 {
