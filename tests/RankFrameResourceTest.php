@@ -10,11 +10,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Rushing\DataFilters\Facades\DataFilter;
 use Rushing\DataFilters\Query\ResourceQuery;
 use Rushing\DataFilters\ServiceProvider as DataFiltersServiceProvider;
+use Rushing\PermissionCascade\Facades\PermissionNamer;
 use Rushing\Popcorn\Laravel\PopcornServiceProvider;
 use Schemastud\DataSchemas\LaravelDataSchemasServiceProvider;
 use Schemastud\Frame\Contracts\ResourceRegistry;
 use Schemastud\Frame\FrameServiceProvider;
 use Schemastud\Frame\Registry\CompositeResourceRegistry;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Splicewire\Beam\BeamServiceProvider;
 use Splicewire\Beam\Frame\ParticleResourceRegistryAdapter;
 use Splicewire\Beam\Particle\ParticleResourceRegistry;
@@ -53,17 +56,38 @@ class RankFrameResourceTest extends TestCase
     {
         parent::setUp();
 
-        // Project the real declarations through Frame's existing producer slot without
-        // changing the current Particle adapter's presentation-based eligibility.
+        // Beam's Particle adapter already answers for both keys: a typed resource that does not
+        // declare `frame: false` is addressable through Frame without navigation metadata. The
+        // definitions are also registered in Frame's default producer slot, so the lifecycle test
+        // reads them from the composite registry whichever member answers.
         foreach (['ranks', 'rank-trees'] as $key) {
             $resource = app(ParticleResourceRegistry::class)->get($key);
             app(CompositeResourceRegistry::class)->register($resource->toResourceDefinition());
         }
     }
 
+    /** A signed-in actor with no permission: beam's read guard refuses both lists for it. */
     private function user(string $name): User
     {
         return User::create(['name' => $name, 'email' => strtolower($name).'@example.test']);
+    }
+
+    /**
+     * An actor that may list: the cascade policy's `viewAny` asks for `{alias}.view` or
+     * `{alias}.own.view`, and this grants the own-qualified one for both models. The unqualified
+     * permission would lift the row scope; this one leaves it to narrow the rows.
+     */
+    private function reader(string $name): User
+    {
+        $user = $this->user($name);
+        foreach ([Rank::class, RankTree::class] as $model) {
+            $permission = PermissionNamer::assemble($model, 'own', 'view');
+            Permission::findOrCreate($permission, 'web');
+            $user->givePermissionTo($permission);
+        }
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $user->unsetRelation('permissions')->unsetRelation('roles');
     }
 
     public static function lifecycles(): array
@@ -79,14 +103,14 @@ class RankFrameResourceTest extends TestCase
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
-        $this->assertFalse(app(ParticleResourceRegistryAdapter::class)->has($key));
+        $this->assertTrue(app(ParticleResourceRegistryAdapter::class)->has($key));
         $definition = app(ResourceRegistry::class)->get($key);
         $this->assertSame($expected, [$definition->creatable, $definition->editable, $definition->deletable, $definition->showable]);
     }
 
     public function test_own_lists_are_available_without_opening_record_details(): void
     {
-        $actor = $this->user('Ada');
+        $actor = $this->reader('Ada');
         $tree = app(Ranks::class)->createTree($actor, 'Mine');
         $rank = app(Ranks::class)->toggle($actor, Song::create(['title' => 'One']), RankType::FAVORITE, $tree);
         $this->actingAs($actor)->getJson('/frame/resources/ranks')->assertOk()
@@ -112,7 +136,7 @@ class RankFrameResourceTest extends TestCase
 
     public function test_generic_rank_update_cannot_bypass_the_gesture_actions(): void
     {
-        $actor = $this->user('Ada');
+        $actor = $this->reader('Ada');
         $rank = app(Ranks::class)->toggle($actor, Song::create(['title' => 'One']), RankType::FAVORITE);
         $before = $rank->fresh()->getRawOriginal();
         $this->actingAs($actor)->getJson('/frame/resources/ranks')->assertOk();
@@ -124,8 +148,8 @@ class RankFrameResourceTest extends TestCase
 
     public function test_rank_lists_follow_the_current_actor_and_match_both_owner_columns(): void
     {
-        $ada = $this->user('Ada');
-        $bo = $this->user('Bo');
+        $ada = $this->reader('Ada');
+        $bo = $this->reader('Bo');
         $song = Song::create(['title' => 'One']);
         $adaFavorite = app(Ranks::class)->toggle($ada, $song, RankType::FAVORITE);
         $adaLike = app(Ranks::class)->toggle($ada, $song, RankType::LIKE);
@@ -143,7 +167,7 @@ class RankFrameResourceTest extends TestCase
 
     public function test_host_favorite_query_intersects_owner_and_filters_across_pages_and_summary(): void
     {
-        $ada = $this->user('Ada');
+        $ada = $this->reader('Ada');
         $bo = $this->user('Bo');
         $tree = app(Ranks::class)->createTree($ada, 'Mine');
         $foreignTree = app(Ranks::class)->createTree($bo, 'Other');
@@ -181,7 +205,7 @@ class RankFrameResourceTest extends TestCase
 
     public function test_only_the_owner_can_delete_a_rank_and_generic_create_stays_closed(): void
     {
-        $ada = $this->user('Ada');
+        $ada = $this->reader('Ada');
         $bo = $this->user('Bo');
         $song = Song::create(['title' => 'One']);
         $own = app(Ranks::class)->toggle($ada, $song, RankType::FAVORITE);
@@ -201,8 +225,8 @@ class RankFrameResourceTest extends TestCase
 
     public function test_tree_create_rename_publish_and_unpublish_use_the_declared_lifecycle(): void
     {
-        $ada = $this->user('Ada');
-        $bo = $this->user('Bo');
+        $ada = $this->reader('Ada');
+        $bo = $this->reader('Bo');
         $created = $this->actingAs($ada)->postJson('/frame/resources/rank-trees', ['name' => 'Mine'])->assertOk();
         $id = $created->json('data.id');
         $tree = RankTree::findOrFail($id);
@@ -227,7 +251,7 @@ class RankFrameResourceTest extends TestCase
     public function test_published_tree_reads_do_not_grant_foreign_mutation(): void
     {
         $ada = $this->user('Ada');
-        $bo = $this->user('Bo');
+        $bo = $this->reader('Bo');
         $published = app(Ranks::class)->createTree($ada, 'Published');
         app(Ranks::class)->publish($published, 'platform');
         $private = app(Ranks::class)->createTree($ada, 'Private');
@@ -251,7 +275,7 @@ class RankFrameResourceTest extends TestCase
 
     public function test_rank_metadata_follows_the_owner_scope_and_exposes_only_its_vocabulary(): void
     {
-        $ada = $this->user('Ada');
+        $ada = $this->reader('Ada');
         $rank = app(Ranks::class)->toggle($ada, Song::create(['title' => 'One']), RankType::FAVORITE);
         $calls = 0;
         DataFilter::options('other-owners', function () use (&$calls): array {
@@ -260,14 +284,35 @@ class RankFrameResourceTest extends TestCase
             return [['value' => 'other', 'label' => 'Other actor']];
         });
         $this->actingAs($ada)->getJson('/frame/resources/ranks')->assertOk()->assertJsonPath('data.0.id', $rank->getKey());
-        // The declared owner scope permits its filter vocabulary without class-wide read access.
-        $this->assertTrue(Gate::denies('viewAny', Rank::class));
+        // The actor may list because it holds the own-qualified read permission; the declared owner
+        // scope still narrows the rows and the filter vocabulary to its own.
+        $this->assertTrue(Gate::allows('viewAny', Rank::class));
         $properties = $this->getJson('/frame/resources/ranks/filters/schema')->assertOk()->json('data.properties');
         $filters = array_filter($properties, fn (array $property): bool => isset($property['x-filter']));
         $this->assertEqualsCanonicalizing(['rankableType', 'treeId', 'type'], array_keys($filters));
         $this->getJson('/frame/resources/ranks/filters/users/schema')->assertNotFound();
         $this->getJson('/frame/resources/ranks/filters/options/other-owners')->assertNotFound();
         $this->assertSame(0, $calls);
+    }
+
+    public static function lists(): array
+    {
+        return [
+            'ranks' => ['ranks', Rank::class],
+            'rank trees' => ['rank-trees', RankTree::class],
+        ];
+    }
+
+    #[DataProvider('lists')]
+    public function test_a_signed_in_actor_without_the_read_permission_cannot_list(string $key, string $model): void
+    {
+        $owner = $this->user('Cy');
+        $tree = app(Ranks::class)->createTree($owner, 'Mine');
+        app(Ranks::class)->toggle($owner, Song::create(['title' => 'One']), RankType::FAVORITE, $tree);
+
+        $this->actingAs($owner);
+        $this->assertTrue(Gate::denies('viewAny', $model));
+        $this->getJson('/frame/resources/'.$key)->assertForbidden();
     }
 
     public function test_guest_sockets_refuse_reads_metadata_and_writes(): void
