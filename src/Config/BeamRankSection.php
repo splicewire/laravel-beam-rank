@@ -36,6 +36,5 @@ class BeamRankSection extends ConfigSection
         public BeamRankScalesConfig $scales,
         #[Title('Activity logging'), Description('Per-event-class ActivityLog gates for RankRecorder. Toggle events default off (highest-volume class, no pruning yet); scalar rate diffs default on (low-volume, standalone product value).'), ConfigKey]
         public BeamRankLogActivityConfig $log_activity,
-    ) {
-    }
+    ) {}
 }

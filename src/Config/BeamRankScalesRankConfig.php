@@ -19,6 +19,5 @@ class BeamRankScalesRankConfig extends Data
         public int $min,
         #[Title('Maximum'), Description('Upper bound applied when a caller passes no explicit maximum for the rank type.'), ConfigKey]
         public int $max,
-    ) {
-    }
+    ) {}
 }

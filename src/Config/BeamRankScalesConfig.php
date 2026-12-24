@@ -20,6 +20,5 @@ class BeamRankScalesConfig extends Data
     public function __construct(
         #[Title('Rank type bounds'), Description('Default min/max bounds for the built-in rank scalar type.'), ConfigKey]
         public BeamRankScalesRankConfig $rank,
-    ) {
-    }
+    ) {}
 }

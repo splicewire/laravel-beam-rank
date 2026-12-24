@@ -3,14 +3,17 @@
 namespace Splicewire\Beam\Rank\Tests\Config;
 
 use Schemastud\DataSchemas\LaravelDataSchemasServiceProvider;
+use Schemastud\DataSchemas\Migration\AcceptanceGate;
 use Splicewire\Beam\BeamServiceProvider;
+use Splicewire\Beam\Config\ConfigSectionRegistry;
+use Splicewire\Beam\Config\ConfigSectionSchema;
 use Splicewire\Beam\Rank\Tests\TestCase;
 
 /**
  * The `beam.rank` Config Section test needs two providers the package's shared harness deliberately
- * omits: beam-core (binds {@see \Splicewire\Beam\Config\ConfigSectionRegistry}) and data-schemas
- * (binds the Generator that {@see \Splicewire\Beam\Config\ConfigSectionSchema} and the
- * {@see \Schemastud\DataSchemas\Migration\AcceptanceGate} resolve through).
+ * omits: beam-core (binds {@see ConfigSectionRegistry}) and data-schemas
+ * (binds the Generator that {@see ConfigSectionSchema} and the
+ * {@see AcceptanceGate} resolve through).
  *
  * Booting them HERE — scoped to tests/Config via Pest's more-specific `uses()->in('Config')` — keeps
  * the shared {@see TestCase}, and every existing rank test, untouched. `register_resources` stays

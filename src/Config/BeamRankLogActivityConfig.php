@@ -22,6 +22,5 @@ class BeamRankLogActivityConfig extends Data
         public bool|string $toggle,
         #[Title('Rate events'), Description('Record scalar rate old-to-new diff events (low-volume, standalone product value). Defaults on.'), ConfigKey(env: 'BEAM_RANK_LOG_RATES')]
         public bool|string $rate,
-    ) {
-    }
+    ) {}
 }

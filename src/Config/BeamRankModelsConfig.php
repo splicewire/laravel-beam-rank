@@ -19,6 +19,5 @@ class BeamRankModelsConfig extends Data
         public string $tree,
         #[Title('Rank model'), Description('Fully-qualified Eloquent class bound as the rank. A host subclasses the default and points this at its own class.'), ConfigKey]
         public string $rank,
-    ) {
-    }
+    ) {}
 }

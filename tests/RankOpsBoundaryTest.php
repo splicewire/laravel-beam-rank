@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Splicewire\Beam\Rank\Data\RankData;
@@ -70,7 +71,7 @@ it('fails loudly on an unknown tree_id instead of silently filing bare', functio
     expect(fn () => ToggleRank::handle($this->song, opRequest([
         'type' => RankType::LIKE,
         'tree_id' => '00000000-0000-0000-0000-000000000000',
-    ])))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    ])))->toThrow(ModelNotFoundException::class);
 });
 
 it('resolves the target from body morph keys on the bare collection route', function () {
@@ -89,9 +90,9 @@ it('fails on an unknown morph alias rather than resolving to nothing', function 
         'type' => RankType::LIKE,
         'rankable_type' => 'not-a-registered-alias',
         'rankable_id' => (string) $this->song->id,
-    // An unregistered alias falls through Relation::getMorphedModel() to a bare class-string lookup,
-    // so it surfaces as an Error rather than a ModelNotFoundException — loud either way, which is the
-    // property under test: it must not resolve to null and file the gesture against nothing.
+        // An unregistered alias falls through Relation::getMorphedModel() to a bare class-string lookup,
+        // so it surfaces as an Error rather than a ModelNotFoundException — loud either way, which is the
+        // property under test: it must not resolve to null and file the gesture against nothing.
     ])))->toThrow(Error::class);
 });
 

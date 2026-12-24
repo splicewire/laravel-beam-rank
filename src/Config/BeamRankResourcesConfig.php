@@ -20,6 +20,5 @@ class BeamRankResourcesConfig extends Data
         public string $group_prefix,
         #[Title('Middleware'), Description('Middleware stack applied to the mounted resource route group.'), ConfigKey, ArrayItems('string')]
         public array $middleware,
-    ) {
-    }
+    ) {}
 }
